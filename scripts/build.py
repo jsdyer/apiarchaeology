@@ -60,6 +60,15 @@ def build(root=ROOT):
             if placeholder not in page:
                 raise ValueError(f"Missing template placeholder: {placeholder}")
             page = page.replace(placeholder, escape(tool[key], quote=True))
+        manifest = json.loads((stage / "data/manifest.json").read_text())
+        latest = json.loads((stage / manifest["latest"]).read_text())
+        for token, value in {
+            "API_COUNT": len(latest["apis"]),
+            "VERSION_COUNT": sum(len(api["versions"]) for api in latest["apis"]),
+            "CAPTURE_COUNT": len(manifest["captures"]),
+            "LATEST_DATE": latest["capturedAt"][:10],
+        }.items():
+            page = page.replace("{{" + token + "}}", escape(str(value)))
         slug = tool["id"]
         on_coolcode = (
             slug != "coolcode-tool-template"

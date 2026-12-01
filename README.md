@@ -81,3 +81,5 @@ This is an interim mitigation, not a scheduling guarantee: GitHub does not docum
 The browser checks select both cross-version definitions from one capture explicitly, so additional weekly captures do not invalidate the test. Inventory-only and local-file comparisons remain checked separately.
 
 A change to the collector, its browser regression check or its Pages workflow triggers a live refresh before publication. Ordinary UI and data-only commits still build from retained data. Scheduled and manual refresh controls are unchanged.
+
+The homepage uses an archived Apicurio Registry 2.4.x definition to show how an operation references its response schema. Its collection counts and latest capture date are rendered during the offline build.

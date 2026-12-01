@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="{{DESCRIPTION}}"><meta name="color-scheme" content="light">
-  <title>API Specification and Schema Comparison · CoolCode</title>
+  <title>API Schema vs. API Specification | OpenAPI Examples and Comparison</title>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.mjs"></script>
   {{VISIT_COUNTER}}
@@ -14,10 +14,19 @@
   <header class="topbar"><a class="brand" href="https://coolcode.ca/">CoolCode<span>.ca</span></a><div class="top-links"><a href="#method">Sources & method</a><a href="{{SOURCE_URL}}">Code ↗</a></div></header>
   <main>
     <section class="hero" aria-labelledby="title">
-      <div class="hero-copy"><p class="eyebrow"><span class="signal"></span> An atlas of published interfaces</p><h1 id="title">API<br><em>Archaeology.</em></h1><p class="intro">An endpoint disappears. An authentication rule changes. A schema grows. Read the evidence in the definition.</p><a class="text-link" href="#workbench">Explore the collection <span>↓</span></a></div>
-      <div class="hero-art" aria-hidden="true"><div class="art-label">SPECIMEN / OPENAPI</div><div class="stratum"><span>03</span><code>GET /artifacts</code><b>+</b></div><div class="stratum"><span>02</span><code>security: bearer</code><b>~</b></div><div class="stratum"><span>01</span><code>schema: object</code><b>↳</b></div><div class="art-foot">DEFINITIONS, NOT LIVE SERVICE TESTS</div></div>
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="signal"></span> {{TITLE}}</p>
+        <h1 id="title">API schema vs. API specification</h1>
+        <p class="intro">An API specification describes the operations a client can call, such as the path and method for a request. A schema describes the shape of the data, including field names, types and constraints. One OpenAPI specification can contain many schemas.</p>
+        <div class="hero-links"><a href="#workbench">Explore published specifications ↓</a><a href="#local-title">Compare your own files ↓</a></div>
+      </div>
+      <aside class="hero-example" aria-labelledby="example-title">
+        <h2 id="example-title">One operation and its response schema</h2>
+        <p>The Apicurio Registry 2.4.x specification defines <code>GET /system/info</code>. Its successful JSON response uses the <code>SystemInfo</code> schema, which defines the <code>version</code> field as a string.</p>
+        <a href="./data/specs/8f0d2ba314f9dd2c76cca9e2ccdb0cd501205a2748738a6234c645871c0b4043.json">Read the archived OpenAPI JSON</a>
+      </aside>
     </section>
-    <section class="collection-strip" aria-label="Collection summary"><div><strong id="api-count">—</strong><span>watched APIs</span></div><div><strong id="version-count">—</strong><span>published definitions</span></div><div><strong id="capture-count">—</strong><span>dated captures</span></div><div class="collection-date"><span>Latest collection</span><strong id="latest-date">Loading…</strong><small>Weekly capture · UTC</small></div></section>
+    <section class="collection-strip" aria-label="Collection summary"><div><strong id="api-count">{{API_COUNT}}</strong><span>watched APIs</span></div><div><strong id="version-count">{{VERSION_COUNT}}</strong><span>published definitions</span></div><div><strong id="capture-count">{{CAPTURE_COUNT}}</strong><span>dated captures</span></div><div class="collection-date"><span>Latest collection</span><strong id="latest-date">{{LATEST_DATE}}</strong><small>Weekly capture · UTC</small></div></section>
     <div id="notice" class="notice" role="status" aria-live="polite">Loading the retained specification collection…</div>
     <section id="workbench" class="workbench" aria-labelledby="workbench-title">
       <div class="section-heading"><div><p class="eyebrow">01 / The workbench</p><h2 id="workbench-title">Follow the interface.</h2></div><button id="use-collection" class="button secondary" hidden>Return to collection</button></div>

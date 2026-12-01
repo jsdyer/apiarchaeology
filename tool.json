@@ -1,7 +1,7 @@
 {
   "id": "apiarchaeology",
   "title": "API Archaeology",
-  "description": "Inspect published API definitions, compare operations and schemas, and follow dated specification captures.",
+  "description": "See how an API schema fits into an OpenAPI specification with a real example. Explore archived definitions or compare two OpenAPI JSON files in your browser.",
   "category": "projects",
   "tags": [
     "api",
