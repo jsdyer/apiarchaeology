@@ -25,7 +25,7 @@ jobs:
     outputs:
       publish: ${{ steps.identity.outputs.publish }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: ${{ github.event_name != 'pull_request' }}
