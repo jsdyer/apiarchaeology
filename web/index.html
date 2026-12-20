@@ -11,43 +11,69 @@
 <link rel="canonical" href="https://coolcode.ca/apiarchaeology/">
 </head>
 <body data-tool="{{TOOL_ID}}">
-  <header class="topbar"><a class="brand" href="https://coolcode.ca/">CoolCode<span>.ca</span></a><div class="top-links"><a href="#method">Sources & method</a><a href="{{SOURCE_URL}}">Code ↗</a></div></header>
+  <a class="skip" href="#workbench">Compare definitions ↓</a>
+  <header class="topbar"><a class="brand" href="https://coolcode.ca/">CoolCode<span>.ca</span></a><div class="top-links"><a href="#method">Sources & method</a><a href="{{SOURCE_URL}}">Code</a></div></header>
   <main>
     <section class="hero" aria-labelledby="title">
       <div class="hero-copy">
-        <p class="eyebrow"><span class="signal"></span> {{TITLE}}</p>
-        <h1 id="title">API schema vs. API specification</h1>
-        <p class="intro">An API specification describes the operations a client can call, such as the path and method for a request. A schema describes the shape of the data, including field names, types and constraints. One OpenAPI specification can contain many schemas.</p>
-        <div class="hero-links"><a href="#workbench">Explore published specifications ↓</a><a href="#local-title">Compare your own files ↓</a></div>
+        <p class="eyebrow"><span class="signal"></span>OpenAPI archive</p>
+        <h1 id="title">{{TITLE}}</h1>
+        <p class="intro">Compare two API definitions to see which operations appeared, disappeared or changed. Inspect saved specifications without calling the services.</p>
+        <div class="hero-links"><a href="#local-title">Compare your own files ↓</a><a href="#example-title">What’s a schema?</a></div>
       </div>
+    </section>
+    <section tabindex="-1" id="workbench" class="workbench" aria-labelledby="workbench-title">
+      <div class="section-heading"><div><h2 id="workbench-title">Compare definitions</h2></div><button id="use-collection" class="button secondary" hidden>Return to collection</button></div>
+      <div class="selection-panel">
+        <label class="api-select">API in the collection<select id="api" disabled><option>Loading…</option></select></label>
+        <label>From definition · UTC<select id="before" disabled><option value="">Inventory only</option></select></label>
+        <label>To definition · UTC<select id="after" disabled><option>Loading…</option></select></label>
+      </div>
+      <div class="picks" aria-label="Comparison shortcuts" role="group">
+        <button type="button" id="versions" hidden>Listed versions</button>
+        <button type="button" id="captures" hidden>Latest captures</button>
+        <button type="button" id="inventory" disabled>Inventory only</button>
+        <button type="button" id="swap" disabled>Reverse pair</button>
+      </div>
+      <div id="output" hidden>
+      <div class="comparison-heading"><div><h3 id="comparison-title">Reading published definitions</h3><p id="comparison-note">The explorer reads archived JSON specifications. It does not send requests to their described endpoints.</p></div><div class="exports"><button id="export-json" class="button secondary" disabled>Save evidence JSON ↓</button><button id="export-csv" class="button quiet" disabled>Operations CSV ↓</button></div></div>
+      <details class="source-file"><summary id="source-label">Sources and capture times</summary>
+        <div id="sources" class="source-pair"></div>
+      </details>
+      <div id="warnings" class="warnings" role="status"></div>
+      <div class="result-stats">
+        <div class="totals"><strong id="total-operations">—</strong> operations in target
+          <button type="button" data-filter="deprecated" disabled>Deprecated in target <strong id="count-deprecated">—</strong></button></div>
+        <div id="breakdown" hidden>
+          <p id="scale-note"></p>
+          <div id="strata" aria-hidden="true"></div>
+          <div class="legend" role="group" aria-label="Filter by operation status">
+            <button type="button" data-filter="added" disabled>Added <strong id="count-added">—</strong></button>
+            <button type="button" data-filter="removed" disabled>Removed <strong id="count-removed">—</strong></button>
+            <button type="button" data-filter="changed" disabled>Changed <strong id="count-changed">—</strong></button>
+            <button type="button" data-filter="unchanged" disabled>Unchanged <strong id="count-unchanged">—</strong></button>
+          </div>
+        </div>
+      </div>
+      </div>
+      <div id="notice" class="notice" role="status" aria-live="polite">Loading the retained specification collection…</div>
+      <div id="index-panel" hidden>
+      <div class="filters" id="filters"><label class="search">Find an operation<input id="search" type="search" placeholder="Path, summary or change type…" autocomplete="off"></label><label>Show<select id="status"><option value="all">All operations</option><option value="added">Added</option><option value="removed">Removed</option><option value="changed">Changed</option><option value="unchanged">Unchanged</option><option value="deprecated">Deprecated in target</option></select></label><label>Method<select id="method-filter"><option value="all">Every method</option><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option><option>HEAD</option><option>OPTIONS</option><option>TRACE</option></select></label></div>
+      <div class="operation-layout"><section class="operation-list" aria-labelledby="operations-title"><div class="list-heading"><h3 id="operations-title">Operation index</h3><span id="shown-count" role="status">0 entries</span><button id="clear" class="button" disabled>Reset filters</button></div><div id="operations"></div><button id="show-more" class="button secondary" hidden>Show 100 more operations</button></section><aside id="detail" tabindex="-1" class="detail" aria-label="Selected operation evidence"><p>Select an operation to inspect its definition.</p></aside></div>
+      <details class="schemas-panel"><summary>Shared schema inventory <span id="schema-count"></span></summary><p>Named schemas are compared structurally. Referenced local schemas also contribute to operation changes. This is a change inventory, not a compatibility verdict.</p><div id="schemas" class="schema-list"></div></details>
+      </div>
+    </section>
+    <section class="lower-grid">
+      <section class="local-panel" aria-labelledby="local-title"><p class="eyebrow">Local inspection</p><h2 id="local-title">Compare two local files.</h2><p>OpenAPI 3.x or Swagger 2.0, exported as JSON. Your files stay in this browser tab. Remote references are never fetched.</p><form id="local-form"><label>Before · optional for inventory<input id="local-before" type="file" accept=".json,application/json"></label><label>After · required<input id="local-after" type="file" accept=".json,application/json" required></label><button class="button primary" type="submit">Inspect local definitions →</button><small>10 MB per file · JSON only · no storage</small></form><p id="local-status" class="local-status" role="status"></p></section>
+      <section class="history-panel" aria-labelledby="history-title"><p class="eyebrow">Field notebook</p><h2 id="history-title">Collection history</h2><section class="collection-strip" aria-label="Collection summary"><div><strong id="api-count">{{API_COUNT}}</strong><span>watched APIs</span></div><div><strong id="version-count">{{VERSION_COUNT}}</strong><span>published definitions</span></div><div><strong id="capture-count">{{CAPTURE_COUNT}}</strong><span>dated captures</span></div><div class="collection-date"><span>Latest collection</span><strong id="latest-date">{{LATEST_DATE}}</strong><small>Weekly capture · UTC</small></div></section><p id="history-note">Retained captures document what the directory served when collection ran. They are not API release dates.</p><ol id="history"></ol></section>
+    </section>
       <aside class="hero-example" aria-labelledby="example-title">
-        <h2 id="example-title">One operation and its response schema</h2>
+        <h2 id="example-title" tabindex="-1">API schema vs. API specification</h2>
+        <p>A specification describes the operations a client can call, including the path and method of each request. A schema describes the data, including field names, types and constraints. One OpenAPI specification can contain many schemas.</p>
         <p>The Apicurio Registry 2.4.x specification defines <code>GET /system/info</code>. Its successful JSON response uses the <code>SystemInfo</code> schema, which defines the <code>version</code> field as a string.</p>
         <a href="./data/specs/8f0d2ba314f9dd2c76cca9e2ccdb0cd501205a2748738a6234c645871c0b4043.json">Read the archived OpenAPI JSON</a>
       </aside>
-    </section>
-    <section class="collection-strip" aria-label="Collection summary"><div><strong id="api-count">{{API_COUNT}}</strong><span>watched APIs</span></div><div><strong id="version-count">{{VERSION_COUNT}}</strong><span>published definitions</span></div><div><strong id="capture-count">{{CAPTURE_COUNT}}</strong><span>dated captures</span></div><div class="collection-date"><span>Latest collection</span><strong id="latest-date">{{LATEST_DATE}}</strong><small>Weekly capture · UTC</small></div></section>
-    <div id="notice" class="notice" role="status" aria-live="polite">Loading the retained specification collection…</div>
-    <section id="workbench" class="workbench" aria-labelledby="workbench-title">
-      <div class="section-heading"><div><p class="eyebrow">01 / The workbench</p><h2 id="workbench-title">Follow the interface.</h2></div><button id="use-collection" class="button secondary" hidden>Return to collection</button></div>
-      <div class="selection-panel">
-        <label class="api-select">API in the collection<select id="api" disabled><option>Loading…</option></select></label>
-        <label>From definition<select id="before" disabled><option value="">Inventory only</option></select></label>
-        <label>To definition<select id="after" disabled><option>Loading…</option></select></label>
-      </div>
-      <div class="comparison-heading"><div><h3 id="comparison-title">Reading published definitions</h3><p id="comparison-note">The explorer reads archived JSON specifications. It does not send requests to their described endpoints.</p></div><div class="exports"><button id="export-json" class="button secondary" disabled>Save evidence JSON ↓</button><button id="export-csv" class="button quiet" disabled>Operations CSV ↓</button></div></div>
-      <div id="sources" class="source-pair"></div>
-      <div id="warnings" class="warnings" role="status"></div>
-      <div class="result-stats" aria-label="Comparison totals"><div><span>Operations in target</span><strong id="total-operations">—</strong></div><div><span>Added</span><strong id="count-added" class="green">—</strong></div><div><span>Removed</span><strong id="count-removed" class="red">—</strong></div><div><span>Changed</span><strong id="count-changed" class="amber">—</strong></div><div><span>Deprecated in target</span><strong id="count-deprecated">—</strong></div></div>
-      <div class="filters"><label class="search">Find an operation<input id="search" type="search" placeholder="Path, summary or change type…" autocomplete="off"></label><label>Show<select id="status"><option value="all">All operations</option><option value="added">Added</option><option value="removed">Removed</option><option value="changed">Changed</option><option value="unchanged">Unchanged</option><option value="deprecated">Deprecated in target</option></select></label><label>Method<select id="method-filter"><option value="all">Every method</option><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option><option>HEAD</option><option>OPTIONS</option><option>TRACE</option></select></label></div>
-      <div class="operation-layout"><section class="operation-list" aria-labelledby="operations-title"><div class="list-heading"><h3 id="operations-title">Operation index</h3><span id="shown-count">0 entries</span></div><div id="operations"></div><button id="show-more" class="button secondary" hidden>Show 100 more operations</button></section><aside id="detail" class="detail" aria-label="Selected operation evidence"><p>Select an operation to inspect its definition.</p></aside></div>
-      <details class="schemas-panel"><summary>Shared schema inventory <span id="schema-count"></span></summary><p>Named schemas are compared structurally. Referenced local schemas also contribute to operation changes. This is a change inventory, not a compatibility verdict.</p><div id="schemas" class="schema-list"></div></details>
-    </section>
-    <section class="lower-grid">
-      <section class="local-panel" aria-labelledby="local-title"><p class="eyebrow">02 / Bring your own evidence</p><h2 id="local-title">Compare two local files.</h2><p>OpenAPI 3.x or Swagger 2.0, exported as JSON. Your files stay in this browser tab. Remote references are never fetched.</p><form id="local-form"><label>Before · optional for inventory<input id="local-before" type="file" accept=".json,application/json"></label><label>After · required<input id="local-after" type="file" accept=".json,application/json" required></label><button class="button primary" type="submit">Inspect local definitions →</button><small>10 MB per file · JSON only · no storage</small></form><p id="local-status" class="local-status" role="status"></p></section>
-      <section class="history-panel" aria-labelledby="history-title"><p class="eyebrow">03 / The field notebook</p><h2 id="history-title">A history that starts here.</h2><p id="history-note">Retained captures document what the directory served when collection ran. They are not API release dates.</p><ol id="history"></ol></section>
-    </section>
-    <section id="method" class="method-panel" aria-labelledby="method-title"><p class="eyebrow">Source notes / Read before interpreting</p><h2 id="method-title">A specification is a promise,<br>not a measurement.</h2><div class="method-grid"><div><h3>What gets compared</h3><p>Method and exact path identify an operation. Changes cover authentication, deprecation, inherited parameters, request bodies, responses, server addresses and documentation. Local schema references are followed, including recursive references.</p><p>Arrays retain their order except security alternatives, scopes and merged parameters. Reordering examples or schema alternatives can therefore appear as a structural change.</p></div><div><h3>What these dates mean</h3><p>“Captured” is when this project fetched a definition. “Directory updated” comes from APIs.guru and can be much older. Directory versions may represent different API generations; they are not necessarily a complete history or the provider's current release.</p><p>The initial capture has no earlier collection baseline. Multiple listed versions can still be compared. Weekly collection adds future observations without rewriting earlier ones.</p></div><div><h3>Where the evidence comes from</h3><p><a href="https://github.com/APIs-guru/openapi-directory">APIs.guru OpenAPI Directory</a> supplies the public definitions and their original-source links. Each definition retains its source license metadata. <a href="https://spec.openapis.org/oas/v3.0.3.html">OpenAPI</a> describes the format.</p><p>External references, callbacks and webhooks are not resolved or compared as standalone operations. We do not assess exploitability, runtime behaviour or whether a change is safe for your client. No credentials or target-service requests are used.</p></div></div></section>
+    <section id="method" class="method-panel" aria-labelledby="method-title"><p class="eyebrow">Source notes / Read before interpreting</p><h2 id="method-title">How the comparison works</h2><div class="method-grid"><div><h3>What gets compared</h3><p>Method and exact path identify an operation. Changes cover authentication, deprecation, inherited parameters, request bodies, responses, server addresses and documentation. Local schema references are followed, including recursive references.</p><p>Arrays retain their order except security alternatives, scopes and merged parameters. Reordering examples or schema alternatives can therefore appear as a structural change.</p></div><div><h3>What these dates mean</h3><p>“Captured” is when this project fetched a definition. “Directory updated” comes from APIs.guru and can be much older. Directory versions may represent different API generations; they are not necessarily a complete history or the provider's current release.</p><p>The initial capture has no earlier collection baseline. Multiple listed versions can still be compared. Weekly collection adds future observations without rewriting earlier ones.</p></div><div><h3>Where the evidence comes from</h3><p><a href="https://github.com/APIs-guru/openapi-directory">APIs.guru OpenAPI Directory</a> supplies the public definitions and their original-source links. Each definition retains its source license metadata. <a href="https://spec.openapis.org/oas/v3.0.3.html">OpenAPI</a> describes the format.</p><p>External references, callbacks and webhooks are not resolved or compared as standalone operations. We do not assess exploitability, runtime behaviour or whether a change is safe for your client. No credentials or target-service requests are used.</p></div></div></section>
     <nav class="related" aria-label="Related tools"><span>Keep investigating</span><a href="https://coolcode.ca/govdatagaps/">Government Data Gaps ↗</a><a href="https://coolcode.ca/researchledger/">Research Ledger ↗</a><a href="https://coolcode.ca/">All CoolCode tools ↗</a></nav>
   </main>
   <footer><p>API Archaeology · Inspect the layers. Keep the evidence.</p><div><a href="{{SOURCE_URL}}">Source & collection workflow</a>{{ISSUE_LINK}}</div></footer>

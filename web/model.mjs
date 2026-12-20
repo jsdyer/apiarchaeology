@@ -154,3 +154,19 @@ export function csvReport(report) {
   };
   return [['status', 'method', 'path', 'summary', 'changes', 'deprecated'], ...report.operations.map(r => [r.status, r.method, r.path, r.title, r.categories.map(c => c.label).join('; '), r.after?.deprecated ?? ''])].map(row => row.map(quote).join(',')).join('\r\n');
 }
+
+// The archive stores captures newest first. Only compare different directory
+// versions within one capture, or the same version at two different times.
+export function comparisonPairs(slots) {
+  const all = [...slots.entries()];
+  const latest = all.filter(([, slot]) => slot.capturedAt === all[0][1].capturedAt);
+  const target = latest.find(([, slot]) => slot.version === slot.preferred) || latest.at(-1);
+  if (!target) return { versions: null, captures: null, target: '' };
+  const previous = all.find(([, slot]) => slot.version === target[1].version && slot.capturedAt !== target[1].capturedAt);
+  const other = latest.find(([key]) => key !== target[0]);
+  return {
+    versions: other ? [other[0], target[0]] : null,
+    captures: previous ? [previous[0], target[0]] : null,
+    target: target[0]
+  };
+}

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { compareSpecs, inspect, parseSpec, filterOperations, csvReport, differences, stable } from '../web/model.mjs';
+import { comparisonPairs, compareSpecs, inspect, parseSpec, filterOperations, csvReport, differences, stable } from '../web/model.mjs';
 const spec = () => ({
   openapi: '3.0.3', info: { title: 'Test only', version: '1' }, security: [{ token: [] }],
   components: {
@@ -87,4 +87,20 @@ test('retained real baseline provides a genuine two-version comparison', () => {
   const versions = capture.apis.find(a => a.id === 'apicurio.local:registry').versions;
   const a = JSON.parse(fs.readFileSync(new URL(versions[0].file, base))), b = JSON.parse(fs.readFileSync(new URL(versions[1].file, base)));
   const r = compareSpecs(a, b); assert.ok(r.counts.added > 0); assert.ok(r.counts.removed > 0); assert.ok(r.schemas.length > 0);
+});
+
+test('compare two versions from one capture or one version over time', () => {
+  const slots = new Map([
+    ['a', {version:'v1', capturedAt:'2026-03-03', preferred:'v2'}],
+    ['b', {version:'v2', capturedAt:'2026-03-03', preferred:'v2'}],
+    ['c', {version:'v1', capturedAt:'2026-02-28'}],
+    ['d', {version:'v2', capturedAt:'2026-02-21'}],
+    ['e', {version:'v2', capturedAt:'2026-02-14'}]
+  ]);
+  assert.deepEqual(comparisonPairs(slots), {versions:['a', 'b'], captures:['d', 'b'], target:'b'});
+  slots.delete('a');
+  assert.equal(comparisonPairs(slots).versions, null);
+  slots.delete('d'); slots.delete('e');
+  assert.equal(comparisonPairs(slots).captures, null);
+  assert.deepEqual(comparisonPairs(new Map()), {versions:null, captures:null, target:''});
 });

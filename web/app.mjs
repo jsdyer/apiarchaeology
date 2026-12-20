@@ -1,4 +1,4 @@
-import { compareSpecs, differences, filterOperations, csvReport, parseSpec } from './model.mjs';
+import { comparisonPairs, compareSpecs, differences, filterOperations, csvReport, parseSpec } from './model.mjs';
 const $ = id => document.getElementById(id);
 const el = (tag, text, className) => { const node = document.createElement(tag); if (text !== undefined) node.textContent = text; if (className) node.className = className; return node; };
 const date = value => value ? new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(value)) : 'Not supplied';
@@ -34,17 +34,40 @@ function makeSlots() {
   $('before').replaceChildren(option('No comparison · inspect inventory', ''));
   $('after').replaceChildren();
   for (const [key, slot] of slots) {
-    const label = `v${slot.version} · ${precise(slot.capturedAt)}`;
+    const label = `v${slot.version} · ${slot.capturedAt.slice(0, 16).replace('T', ' ')}`;
     $('before').append(option(label, key)); $('after').append(option(label, key));
   }
-  const all = [...slots.entries()];
-  const newest = all.filter(([, slot]) => slot.capturedAt === captures[0].capturedAt);
-  const preferred = newest.find(([, slot]) => slot.version === slot.preferred) || newest.at(-1) || all[0];
-  const earlierCapture = all.find(([, slot]) => slot.version === preferred?.[1].version && slot.capturedAt !== preferred?.[1].capturedAt);
-  const otherVersion = newest.find(([key]) => key !== preferred?.[0]);
-  $('after').value = preferred?.[0] || '';
-  $('before').value = (earlierCapture || otherVersion)?.[0] || '';
-  for (const id of ['api', 'before', 'after']) $(id).disabled = false;
+  const pairs = comparisonPairs(slots);
+  $('after').value = pairs.target;
+  $('before').value = (pairs.versions || pairs.captures)?.[0] || '';
+  for (const id of ['versions', 'captures']) {
+    $(id).hidden = !pairs[id];
+    $(id).onclick = () => {
+      if (!pairs[id] || localMode) return;
+      [$('before').value, $('after').value] = pairs[id];
+      compareCollection();
+    };
+  }
+}
+$('swap').onclick = () => {
+  const a = $('before'), b = $('after');
+  [a.value, b.value] = [b.value, a.value];
+  compareCollection();
+};
+$('inventory').onclick = () => {
+  $('before').value = '';
+  compareCollection();
+};
+function updatePresets() {
+  const pairs = comparisonPairs(slots);
+  for (const id of ['versions', 'captures']) {
+    const pair = pairs[id];
+    $(id).disabled = localMode;
+    $(id).setAttribute('aria-pressed', String(!localMode && !!pair && pair[0] === $('before').value && pair[1] === $('after').value));
+  }
+  $('inventory').disabled = localMode;
+  $('inventory').setAttribute('aria-pressed', String(!localMode && !$('before').value));
+  $('swap').disabled = localMode || !$('before').value || $('before').value === $('after').value;
 }
 function sourceCard(slot, side, inspected) {
   const card = el('div', undefined, 'source-card');
@@ -66,8 +89,11 @@ function sourceCard(slot, side, inspected) {
 }
 async function compareCollection() {
   const run = ++requestId;
+  $('output').hidden = $('index-panel').hidden = true;
+  $('export-json').disabled = $('export-csv').disabled = true;
   localMode = false; $('use-collection').hidden = true;
   for (const id of ['api', 'before', 'after']) $(id).disabled = false;
+  updatePresets();
   const before = slots.get($('before').value) || null, after = slots.get($('after').value);
   if (!after) { notice('No retained definition is available for this selection.', true); return; }
   notice('Reading retained definitions…');
@@ -78,7 +104,48 @@ async function compareCollection() {
     render();
   } catch (error) { if (run === requestId) notice(error.message, true); }
 }
+const filters = [...document.querySelectorAll('[data-filter]')];
+function updateLegend() {
+  const total = report.operations.length;
+  $('breakdown').hidden = !report.before;
+  $('scale-note').textContent = `${total} distinct method and path pairs across both definitions`;
+  $('strata').replaceChildren();
+  for (const name of ['added', 'removed', 'changed', 'unchanged']) {
+    const n = report.counts[name];
+    $('count-' + name).textContent = report.before ? n : '—';
+    if (n) {
+      const segment = el('span', undefined, name);
+      segment.style.flexGrow = String(n);
+      $('strata').append(segment);
+    }
+  }
+  for (const button of filters) {
+    button.disabled = Number($('count-' + button.dataset.filter).textContent) === 0;
+  }
+}
+for (const button of filters) {
+  button.onclick = () => {
+    const state = button.dataset.filter;
+    $('status').value = $('status').value === state ? 'all' : state;
+    displayed = 100;
+    renderOperations();
+    $('filters').scrollIntoView({block:'nearest'});
+  };
+}
+$('clear').onclick = () => {
+  $('status').value = $('method-filter').value = 'all';
+  $('search').value = '';
+  displayed = 100;
+  renderOperations();
+  $('search').focus();
+};
 function render() {
+  $('output').hidden = $('index-panel').hidden = false;
+  for (const option of $('status').options) {
+    option.disabled = !report.before && !['all', 'deprecated'].includes(option.value);
+  }
+  updatePresets();
+  $('source-label').textContent = localMode ? 'Local file information' : 'Sources and capture times';
   displayed = 100; selectedId = null;
   $('search').value = ''; $('status').value = 'all'; $('method-filter').value = 'all';
   $('sources').replaceChildren(sourceCard(provenance.before, 'From / baseline', report.before), sourceCard(provenance.after, 'To / target', report.after));
@@ -86,23 +153,26 @@ function render() {
   $('comparison-title').textContent = report.before ? `${report.before.version} → ${report.after.version}` : `${report.after.title} · definition inventory`;
   $('comparison-note').textContent = !report.before ? 'No earlier definition selected. Browse the published paths, authentication and shared schemas.' : localMode ? 'Two local definitions. All parsing and comparison happen in this browser tab.' : isSameCapture ? 'Two directory-listed versions, collected together. This comparison is not a measured change between capture dates.' : 'A comparison of retained observations. Changes reflect what was captured, not necessarily when the provider changed its service.';
   $('total-operations').textContent = report.after.operations.length;
-  for (const name of ['added', 'removed', 'changed']) $(`count-${name}`).textContent = report.before ? report.counts[name] : '—';
   $('count-deprecated').textContent = report.after.operations.filter(op => op.deprecated).length;
   $('warnings').replaceChildren(...report.warnings.map(w => el('p', w)));
   $('schema-count').textContent = `${report.schemas.length} schemas${report.before ? ` · ${report.schemas.filter(s => !['unchanged', 'present'].includes(s.status)).length} changed entries` : ''}`;
-  renderSchemas(); renderOperations();
+  updateLegend(); renderSchemas(); renderOperations();
   $('export-json').disabled = false; $('export-csv').disabled = false;
   const total = report.counts.added + report.counts.removed + report.counts.changed;
-  notice(report.before ? `${total} operation changes found: ${report.counts.added} added, ${report.counts.removed} removed, ${report.counts.changed} changed. These are definition differences, not confirmed runtime behaviour.` : `${report.after.operations.length} operations available to inspect. A comparison will become available when another definition or capture is selected.`);
+  notice(!report.before ? 'Inventory only. Choose a baseline to see changes.' :
+    total === 0 ? 'No differences found in the compared operations. You can still inspect the shared schemas below.' :
+    'Choose a status above to filter the index. Select an operation for field-level evidence.');
 }
 function renderOperations() {
   if (!report) return;
+  $('clear').disabled = !$('search').value && $('method-filter').value === 'all' && $('status').value === 'all';
+  for (const button of filters) button.setAttribute('aria-pressed', String(button.dataset.filter === $('status').value));
   const rows = filterOperations(report.operations, $('search').value, $('status').value, $('method-filter').value);
   const visible = rows.slice(0, displayed);
   $('shown-count').textContent = `${rows.length} of ${report.operations.length} entries`;
   $('operations').replaceChildren();
   if (!rows.length) $('operations').append(el('p', 'No operations match these filters. Try another path, method or change type.', 'empty'));
-  if (!rows.some(row => row.id === selectedId)) selectedId = visible[0]?.id || null;
+  if (!visible.some(row => row.id === selectedId)) selectedId = visible[0]?.id || null;
   for (const row of visible) {
     const button = el('button', undefined, 'operation'); button.type = 'button'; button.dataset.operation = row.id;
     button.setAttribute('aria-pressed', String(selectedId === row.id));
@@ -112,14 +182,22 @@ function renderOperations() {
     if (row.categories.length) tags.append(el('span', row.categories.map(c => c.label).join(' · '), 'change-label'));
     button.append(top, el('div', row.title, 'op-summary'), tags);
     button.addEventListener('click', () => {
-      selectedId = row.id; renderOperations();
-      if (matchMedia('(max-width: 760px)').matches) $('detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      selectedId = row.id;
+      for (const item of $('operations').children) item.setAttribute('aria-pressed', String(item === button));
+      renderDetail(row, rows);
+      if (matchMedia('(max-width: 760px)').matches) focusDetail();
     });
     $('operations').append(button);
   }
   $('show-more').hidden = rows.length <= displayed;
   const selected = rows.find(row => row.id === selectedId);
-  if (selected) renderDetail(selected); else $('detail').replaceChildren(el('p', 'No operation is selected. Change the filters to inspect a definition.'));
+  const selectedButton = $('operations').querySelector('[aria-pressed=true]');
+  if (selectedButton) {
+    const list = $('operations');
+    const top = selectedButton.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    if (top < 0 || top + selectedButton.offsetHeight > list.clientHeight) list.scrollTop += top;
+  }
+  if (selected) renderDetail(selected, rows); else $('detail').replaceChildren(el('p', 'No operation is selected. Change the filters to inspect a definition.'));
 }
 function authLabel(auth) {
   const reqs = auth?.requirements;
@@ -140,8 +218,34 @@ function renderEvidence(before, after, container) {
   if (changes.truncated) container.append(el('p', 'Showing the first 40 changed fields. Full normalized definitions are available below and in the evidence export.', 'evidence-intro'));
   if (!changes.rows.length) container.append(el('p', 'No structural differences in this entry.', 'evidence-intro'));
 }
-function renderDetail(row) {
+function focusDetail() {
+  $('detail').focus({preventScroll:true});
+  $('detail').scrollIntoView({block:'start'});
+}
+function renderDetail(row, rows) {
   const node = $('detail'); node.replaceChildren(el('span', row.status, `badge ${row.status}`), el('h3', row.id), el('p', row.title));
+  node.scrollTop = 0;
+  const index = rows.indexOf(row);
+  const turn = el('div', undefined, 'turn');
+  const back = el('button', 'To index ↑');
+  back.onclick = () => $('operations').querySelector('[aria-pressed=true]')?.focus();
+  turn.append(back, el('span', `${index + 1} / ${rows.length}`));
+  for (const step of [-1, 1]) {
+    const button = el('button', step < 0 ? '← Previous' : 'Next →');
+    button.id = step < 0 ? 'prev-op' : 'next-op';
+    const next = rows[index + step];
+    button.disabled = !next;
+    button.onclick = () => {
+      selectedId = next.id;
+      if (index + step >= displayed) displayed += 100;
+      renderOperations();
+      const destination = $(button.id);
+      (destination.disabled ? node : destination).focus({preventScroll:true});
+      node.scrollIntoView({block:'start'});
+    };
+    turn.append(button);
+  }
+  node.prepend(turn);
   const current = row.after || row.before;
   const facts = el('dl');
   for (const [label, value] of [['Authentication', authLabel(current.auth)], ['Parameters', current.parameters.length], ['Response codes', Object.keys(current.responses).join(', ') || 'Not declared'], ['Deprecated', current.deprecated ? 'Yes' : 'No']]) facts.append(el('dt', label), el('dd', String(value)));
@@ -167,7 +271,8 @@ function renderSchemas() {
       if (report.before) renderEvidence(row.before, row.after, $('detail'));
       if (row.before) $('detail').append(detailsJSON('Baseline schema', row.before));
       if (row.after) $('detail').append(detailsJSON('Target schema', row.after));
-      $('detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      $('detail').scrollTop = 0;
+      focusDetail();
     });
     $('schemas').append(button);
   }
@@ -194,7 +299,7 @@ $('local-form').addEventListener('submit', async event => {
     provenance = { mode: 'local', before: beforeFile ? { local: true, name: beforeFile.name } : null, after: { local: true, name: afterFile.name } };
     for (const id of ['api', 'before', 'after']) $(id).disabled = true;
     $('use-collection').hidden = false; $('local-status').textContent = 'Files read locally. Results are in the workbench above; nothing was uploaded.';
-    render(); $('workbench').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    render(); $('workbench').scrollIntoView({ block: 'start' });
   } catch (error) { $('local-status').textContent = error.message; }
 });
 async function init() {
@@ -210,7 +315,9 @@ async function init() {
       const item = el('li'); const when = el('time', date(capture.capturedAt)); when.dateTime = capture.capturedAt;
       item.append(when, el('span', `${capture.apis.length} APIs · ${capture.apis.reduce((n, a) => n + a.versions.length, 0)} definitions${index === captures.length - 1 ? ' · first retained baseline' : ''}`)); return item;
     }));
-    makeSlots(); await compareCollection();
+    makeSlots();
+    if (!localMode) await compareCollection();
+    else updatePresets();
   } catch (error) { notice(`${error.message} You can still compare your own JSON files below.`, true); }
 }
 init();

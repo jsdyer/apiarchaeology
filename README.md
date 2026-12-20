@@ -14,6 +14,12 @@ You can also select two local OpenAPI 3.x or Swagger 2.0 JSON files (10 MB each)
 Collection runs weekly on Tuesday at 07:13 UTC through GitHub Actions, subject to scheduler delays. The workflow can also be run manually with “Capture fresh public definitions before building” enabled. All definitions must validate and all checks must pass before new data is committed and the site is deployed. Earlier captures remain available. No keys or API registrations are needed: the collector reads specification documents only and never invokes the APIs they describe.
 <!-- /coolcode:guide -->
 
+## Follow a comparison
+
+The explorer starts with two listed versions from the newest capture when available. **Latest captures** compares the preferred version at its last two observations. **Inventory only** drops the baseline and **Reverse pair** switches the direction of the comparison. Capture times use UTC. Open **Sources and capture times** for file links, dates and source details.
+
+The coloured strip divides all distinct method and path pairs between the two definitions. The target count excludes removals. Choose a count to filter the index, then step through just the matches with Previous and Next. Deprecation can overlap a change, so it has a separate filter. Reset filters keeps your chosen pair, and both exports always contain the complete comparison.
+
 ## Evidence and scope
 
 - **Collection:** [APIs.guru public directory API](https://api.apis.guru/v2/list.json) and the exact `swaggerUrl` definitions returned for the six watched entries. [Directory documentation](https://apis.guru/api-doc) and [source repository](https://github.com/APIs-guru/openapi-directory).
@@ -41,7 +47,7 @@ To add an API, edit `WATCH` in `scripts/refresh.py` using an identifier from the
 
 The initial page fetches retained JSON from this site's static files. Selecting operations and exporting reports does not call third-party APIs. Local JSON files are read in memory, never uploaded, and are discarded when the page is closed or reloaded. Do not include credentials in specifications that you publish into the repository. User files are not added to the collection.
 
-The page loads Google Fonts and CoolCode's shared visit counter under the site's normal policy. External source links open only when clicked. No API keys or browser storage are used.
+The page uses system fonts, a local illustration and CoolCode's shared visit counter under the site's normal policy. External source links open only when clicked. No API keys or browser storage are used.
 
 ## Development
 

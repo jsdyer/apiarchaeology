@@ -41,12 +41,30 @@ def main():
                 page.wait_for_function("document.querySelector('#export-json').disabled === false")
                 assert page.locator('#api-count').inner_text() == str(len(latest['apis']))
                 assert page.locator('.operation').count() > 0
-                # Defaults compare retained captures once history exists. Select the
-                # same-capture version comparison explicitly, independent of history.
+                # Exercise the known pair, then confirm the comparison shortcuts.
                 page.locator('#api').select_option('apicurio.local:registry')
                 page.locator('#before').select_option(before)
                 page.locator('#after').select_option(after)
                 expect(page.locator('#comparison-note')).to_contain_text('directory-listed versions')
+                added = page.locator('#count-added').inner_text()
+                removed = page.locator('#count-removed').inner_text()
+                page.locator('#swap').click()
+                expect(page.locator('#count-added')).to_have_text(removed)
+                expect(page.locator('#count-removed')).to_have_text(added)
+                page.locator('#inventory').click()
+                expect(page.locator('#breakdown')).to_be_hidden()
+                expect(page.locator('#swap')).to_be_disabled()
+                page.locator('#versions').click()
+                expect(page.locator('#breakdown')).to_be_visible()
+                page.locator('[data-filter="added"]').click()
+                expect(page.locator('#status')).to_have_value('added')
+                if int(added) > 1:
+                    page.locator('#next-op').click()
+                    expect(page.locator('.turn span')).to_contain_text('2 /')
+                    page.locator('#prev-op').click()
+                    expect(page.locator('.turn span')).to_contain_text('1 /')
+                page.locator('#clear').click()
+                expect(page.locator('#status')).to_have_value('all')
                 page.locator('#status').select_option('added')
                 assert page.locator('.operation').count() > 0
                 assert page.locator('.operation .badge').first.text_content() == 'added'
@@ -69,6 +87,10 @@ def main():
                 assert page.locator('#count-added').inner_text() == '1'
                 assert page.locator('#count-changed').inner_text() == '1'
                 assert page.locator('#count-deprecated').inner_text() == '1'
+                expect(page.locator('#versions')).to_be_disabled()
+                page.locator('[data-filter="deprecated"]').click()
+                expect(page.locator('.operation')).to_have_count(1)
+                page.locator('#clear').click()
                 assert page.locator('img').count() == 0
                 assert '<img' in page.locator('#operations').inner_text()
                 with page.expect_download() as download:
